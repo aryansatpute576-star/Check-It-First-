@@ -28,6 +28,8 @@ RUN useradd --create-home --shell /bin/bash appuser \
 USER appuser
 WORKDIR /app/backend
 
+ENV OMP_THREAD_LIMIT=1
+
 EXPOSE 8000
 
-CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]

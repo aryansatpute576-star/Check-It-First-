@@ -72,29 +72,39 @@ def run_ocr_on_pages(pages: list[np.ndarray]) -> OcrResult:
             config="--oem 3 --psm 6",
             output_type=Output.DICT,
         )
-        words: list[str] = []
         raw_texts = data.get("text", [])
         raw_confs = data.get("conf", [])
-        for word, conf in zip(raw_texts, raw_confs):
-            token = str(word).strip()
-            if token:
-                words.append(token)
+        n_items = len(raw_texts)
+        block_nums = data.get("block_num", [0] * n_items)
+        par_nums = data.get("par_num", [0] * n_items)
+        line_nums = data.get("line_num", [0] * n_items)
+
+        lines_map: dict[tuple[int, int, int], list[str]] = {}
+        line_order: list[tuple[int, int, int]] = []
+
+        for idx in range(n_items):
+            token = str(raw_texts[idx]).strip()
+            if not token:
+                continue
+            line_key = (int(block_nums[idx]), int(par_nums[idx]), int(line_nums[idx]))
+            if line_key not in lines_map:
+                lines_map[line_key] = []
+                line_order.append(line_key)
+            lines_map[line_key].append(token)
             try:
-                conf_val = float(conf)
-                if conf_val >= 0 and token:
+                conf_val = float(raw_confs[idx])
+                if conf_val >= 0:
                     confidences.append(conf_val)
             except (TypeError, ValueError):
                 continue
 
-        # Preserve line structure via image_to_string when available for regex parsers
-        page_text = pytesseract.image_to_string(
-            page, lang=lang_arg, config="--oem 3 --psm 6"
-        )
-        all_text_parts.append(page_text if page_text.strip() else " ".join(words))
+        page_lines = [" ".join(lines_map[key]) for key in line_order]
+        all_text_parts.append("\n".join(page_lines))
 
     avg_conf = round(sum(confidences) / len(confidences), 1) if confidences else 0.0
+    full_text = "\n".join(all_text_parts)
     return OcrResult(
-        text="\n".join(all_text_parts),
+        text=full_text,
         avg_confidence=avg_conf,
         languages_used=languages,
         ocr_available=True,

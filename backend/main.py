@@ -1,5 +1,6 @@
 """FastAPI application for EVIDENCE — zero-retention MahaDBT document pre-check."""
 
+import gc
 import logging
 import time
 
@@ -129,6 +130,7 @@ async def extract_document(
 
     raw_bytes = await read_upload_in_ram(file, max_bytes=MAX_UPLOAD_BYTES)
     pages = decode_document_pages(raw_bytes, content_type=file.content_type)
+    del raw_bytes
 
     processed_pages = []
     quality_warnings: list[str] = []
@@ -138,8 +140,12 @@ async def extract_document(
         for warning in page_warnings:
             if warning not in quality_warnings:
                 quality_warnings.append(warning)
+    del pages
 
     ocr_result = run_ocr_on_pages(processed_pages)
+    del processed_pages
+    gc.collect()
+
     fields = parse_document(normalized_type, ocr_result.text)
     needs_manual_review = (
         (not ocr_result.ocr_available)

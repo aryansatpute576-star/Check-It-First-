@@ -6,9 +6,15 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
+import fitz
+import numpy as np
+
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
+from core import ocr_engine  # noqa: E402
+from core.ingestion import _resize_if_large, decode_document_pages  # noqa: E402
+from core.preprocess import preprocess_page  # noqa: E402
 from engine.evaluator import evaluate_application  # noqa: E402
 from engine.matcher import compare_names  # noqa: E402
 from engine.temporal import calculate_education_gap, check_document_validity  # noqa: E402
@@ -277,3 +283,52 @@ def test_remaining_parsers_extract_expected_fields():
         "Holder Name: Sneha Kulkarni\nGap Years: 1\nIssue Date: 05/07/2026",
     )
     assert gap["gap_years"] == 1
+
+
+def test_resize_if_large_and_single_page_pdf_render():
+    oversized = np.zeros((2400, 3200, 3), dtype=np.uint8)
+    resized = _resize_if_large(oversized, max_dim=1600)
+    assert max(resized.shape[:2]) == 1600
+    assert resized.shape[:2] == (1200, 1600)
+
+    doc = fitz.open()
+    for i in range(3):
+        page = doc.new_page()
+        page.insert_text((72, 72), f"Page {i + 1}")
+    pdf_bytes = doc.tobytes()
+    doc.close()
+
+    pages = decode_document_pages(pdf_bytes, content_type="application/pdf")
+    assert len(pages) == 1
+    processed, warnings = preprocess_page(pages[0])
+    assert processed.ndim == 2
+    assert isinstance(warnings, list)
+
+
+def test_single_pass_image_to_data_line_reconstruction(monkeypatch):
+    monkeypatch.setattr(ocr_engine, "get_available_ocr_languages", lambda: (True, ["eng"]))
+
+    def fail_if_called(*_args, **_kwargs):
+        raise AssertionError("image_to_string must not be called")
+
+    monkeypatch.setattr(ocr_engine.pytesseract, "image_to_string", fail_if_called)
+    monkeypatch.setattr(
+        ocr_engine.pytesseract,
+        "image_to_data",
+        lambda *_args, **_kwargs: {
+            "block_num": [1, 1, 1, 1, 1, 1, 1, 1],
+            "par_num": [1, 1, 1, 1, 1, 1, 1, 1],
+            "line_num": [1, 1, 1, 2, 2, 2, 3, 3],
+            "text": ["Student", "Name:", "PATIL RAHUL SURESH", "Exam", "Year:", "2025", "Result:", "PASS"],
+            "conf": [92, 95, 90, 91, 94, 96, 89, 93],
+        },
+    )
+
+    dummy_page = np.zeros((100, 100), dtype=np.uint8)
+    res = ocr_engine.run_ocr_on_pages([dummy_page])
+    assert res.ocr_available is True
+    assert res.avg_confidence == 92.5
+    parsed = parse_document("marksheet_previous", res.text)
+    assert parsed["student_name"] == "PATIL RAHUL SURESH"
+    assert parsed["exam_year"] == 2025
+    assert parsed["result_status"] == "PASS"

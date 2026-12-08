@@ -23,7 +23,5 @@ def preprocess_page(bgr_image: np.ndarray) -> tuple[np.ndarray, list[str]]:
 
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
     enhanced = clahe.apply(gray)
-    denoised = cv2.fastNlMeansDenoising(
-        enhanced, None, h=10, templateWindowSize=7, searchWindowSize=21
-    )
+    denoised = cv2.medianBlur(enhanced, 3)
     return denoised, warnings
