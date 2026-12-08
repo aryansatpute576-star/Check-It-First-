@@ -4,6 +4,9 @@
     "subtitle": "महाडीबीटी कागदपत्र पूर्व-तपासणी सहाय्यक",
     "campusTag": "कॅम्पस आवृत्ती — NMIET पुणे आणि महाराष्ट्र"
   },
+  "nav": {
+    "skipToContent": "मुख्य मजकुरावर जा"
+  },
   "status": {
     "checkingServer": "OCR इंजिन तपासत आहे...",
     "ocrReady": "OCR इंजिन तयार आहे",

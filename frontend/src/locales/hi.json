@@ -4,6 +4,9 @@
     "subtitle": "महाडीबीटी दस्तावेज़ पूर्व-जांच सहायक",
     "campusTag": "कैंपस संस्करण — NMIET पुणे और महाराष्ट्र"
   },
+  "nav": {
+    "skipToContent": "मुख्य सामग्री पर जाएं"
+  },
   "status": {
     "checkingServer": "OCR इंजन की जांच हो रही है...",
     "ocrReady": "OCR इंजन तैयार है",

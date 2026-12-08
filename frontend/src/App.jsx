@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Header from "./components/Header";
 import PrivacyBanner from "./components/PrivacyBanner";
 import StepSchemeSelect from "./components/StepSchemeSelect";
@@ -16,6 +17,7 @@ const INITIAL_PROFILE = {
 };
 
 export default function App() {
+  const { t, i18n } = useTranslation();
   const [serverStatus, setServerStatus] = useState("checking");
   const [schemes, setSchemes] = useState(FALLBACK_SCHEMES);
   const [loadingSchemes, setLoadingSchemes] = useState(true);
@@ -34,7 +36,7 @@ export default function App() {
   const [verifying, setVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState(null);
 
-  const activeBlobUrlsRef = useRef([]);
+  const activeBlobUrlsRef = useRef(new Set());
 
   const revokeAllBlobs = () => {
     activeBlobUrlsRef.current.forEach((url) => {
@@ -44,8 +46,12 @@ export default function App() {
         // Ignore already-revoked URLs
       }
     });
-    activeBlobUrlsRef.current = [];
+    activeBlobUrlsRef.current.clear();
   };
+
+  useEffect(() => {
+    document.documentElement.lang = i18n.language || "en";
+  }, [i18n.language]);
 
   useEffect(() => {
     let active = true;
@@ -93,9 +99,10 @@ export default function App() {
     setUploads((prev) => {
       if (prev[docType]?.previewUrl) {
         URL.revokeObjectURL(prev[docType].previewUrl);
+        activeBlobUrlsRef.current.delete(prev[docType].previewUrl);
       }
       const previewUrl = URL.createObjectURL(payload.originalFile);
-      activeBlobUrlsRef.current.push(previewUrl);
+      activeBlobUrlsRef.current.add(previewUrl);
       const isPdf =
         payload.originalFile.type === "application/pdf" ||
         payload.originalFile.name.toLowerCase().endsWith(".pdf");
@@ -131,6 +138,7 @@ export default function App() {
     setUploads((prev) => {
       if (prev[docType]?.previewUrl) {
         URL.revokeObjectURL(prev[docType].previewUrl);
+        activeBlobUrlsRef.current.delete(prev[docType].previewUrl);
       }
       const next = { ...prev };
       delete next[docType];
@@ -211,6 +219,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-teal-900 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-md"
+      >
+        {t("nav.skipToContent")}
+      </a>
       <Header
         currentStep={currentStep}
         maxReachedStep={maxReachedStep}
@@ -219,7 +233,7 @@ export default function App() {
       />
       <PrivacyBanner onWipeSession={handleWipeSession} hasData={hasSessionData} />
 
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main-content" className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
         {currentStep === 1 && (
           <StepSchemeSelect
             schemes={schemes}

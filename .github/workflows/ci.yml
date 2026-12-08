@@ -58,8 +58,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Install and build frontend
+      - name: Install, test, and build frontend
         working-directory: frontend
         run: |
           npm ci
+          npm test
           npm run build

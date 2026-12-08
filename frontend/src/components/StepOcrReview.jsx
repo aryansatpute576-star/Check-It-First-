@@ -1,26 +1,12 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, ArrowLeft, CheckCircle2, FileText, Loader2 } from "lucide-react";
+import { DOC_FIELD_SCHEMAS, FIELD_HINTS, NUMERIC_FIELDS } from "../data/docSchemas";
 
-const DEFAULT_FIELDS_BY_DOC = {
-  aadhaar: { full_name: "", dob: "", gender: "", aadhaar_last4: "" },
-  income_certificate: {
-    applicant_or_parent_name: "",
-    annual_income_inr: "",
-    issue_date: "",
-    valid_until: "",
-    issuing_authority: ""
-  },
-  domicile: { holder_name: "", state: "", issue_date: "", certificate_number: "" },
-  marksheet_previous: { student_name: "", exam_year: "", percentage: "", result_status: "" },
-  bank_passbook: { account_holder_name: "", ifsc_code: "", account_last4: "" },
-  caste_certificate: { holder_name: "", caste_category: "", issue_date: "", certificate_number: "" },
-  caste_validity: { holder_name: "", caste_category: "", issue_date: "", certificate_number: "" },
-  non_creamy_layer: { holder_name: "", caste_category: "", issue_date: "", valid_until: "" },
-  gap_certificate: { holder_name: "", gap_years: "", issue_date: "", certificate_number: "" }
-};
-
-const NUMERIC_FIELDS = new Set(["annual_income_inr", "exam_year", "percentage", "gap_years"]);
+function maskAadhaarInput(raw) {
+  const m = String(raw).match(/^\s*(\d{4})[\s-]?(\d{4})[\s-]?(\d{4})\s*$/);
+  return m ? `XXXX-XXXX-${m[3]}` : raw;
+}
 
 export default function StepOcrReview({
   scheme,
@@ -43,7 +29,10 @@ export default function StepOcrReview({
         <p className="mt-1 text-sm text-slate-600">{t("step3.subtitle")}</p>
 
         {verifyError && (
-          <div className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-800 ring-1 ring-rose-200">
+          <div
+            role="alert"
+            className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-800 ring-1 ring-rose-200"
+          >
             {t(`errors.${verifyError}`)}
           </div>
         )}
@@ -54,7 +43,7 @@ export default function StepOcrReview({
             const uploadEntry = uploads[docType];
             const meta = extractedMeta[docType] || {};
             const currentDoc = documents[docType] || {};
-            const template = DEFAULT_FIELDS_BY_DOC[docType] || {};
+            const template = DOC_FIELD_SCHEMAS[docType] || {};
             const fieldKeys = Array.from(
               new Set([...Object.keys(template), ...Object.keys(currentDoc)])
             ).filter((k) => !k.startsWith("_"));
@@ -64,10 +53,12 @@ export default function StepOcrReview({
             const hasValues = Object.values(currentDoc).some(
               (v) => v !== "" && v !== null && v !== undefined
             );
+            const headingId = `review-heading-${docType}`;
 
             return (
-              <div
+              <article
                 key={docType}
+                aria-labelledby={headingId}
                 className={`rounded-2xl border p-4 sm:p-5 ${
                   needsAttention
                     ? "border-amber-300 bg-amber-50/40"
@@ -78,8 +69,10 @@ export default function StepOcrReview({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
                   <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-teal-700" />
-                    <h3 className="text-sm font-bold text-slate-900">{t(`docs.${docType}`)}</h3>
+                    <FileText className="h-4 w-4 text-teal-700" aria-hidden="true" />
+                    <h3 id={headingId} className="text-sm font-bold text-slate-900">
+                      {t(`docs.${docType}`)}
+                    </h3>
                   </div>
                   {typeof meta.avg_confidence === "number" && (
                     <span
@@ -95,8 +88,11 @@ export default function StepOcrReview({
                 </div>
 
                 {needsAttention && (
-                  <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-100/80 p-3 text-xs text-amber-950">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                  <div
+                    role="alert"
+                    className="mt-3 flex items-start gap-2 rounded-xl bg-amber-100/80 p-3 text-xs text-amber-950"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
                     <div className="space-y-1">
                       <p className="font-semibold">{t("step3.manualReviewAlert")}</p>
                       {meta.quality_warnings?.map((w) => (
@@ -114,7 +110,7 @@ export default function StepOcrReview({
                     {uploadEntry?.previewUrl ? (
                       uploadEntry.isPdf ? (
                         <iframe
-                          title={docType}
+                          title={t(`docs.${docType}`)}
                           src={uploadEntry.previewUrl}
                           className="h-64 w-full rounded-lg border border-slate-200 bg-white"
                         />
@@ -126,7 +122,7 @@ export default function StepOcrReview({
                         />
                       )
                     ) : (
-                      <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white p-4 text-center text-xs text-slate-500">
+                      <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white p-4 text-center text-xs text-slate-600">
                         {hasValues ? t("step3.noPreviewDemo") : t("step3.noDocUploaded")}
                       </div>
                     )}
@@ -140,6 +136,7 @@ export default function StepOcrReview({
                       {fieldKeys.map((fieldKey) => {
                         const val = currentDoc[fieldKey] ?? "";
                         const isNumeric = NUMERIC_FIELDS.has(fieldKey);
+                        const hint = FIELD_HINTS[fieldKey] || {};
                         return (
                           <div key={fieldKey}>
                             <label
@@ -152,14 +149,28 @@ export default function StepOcrReview({
                               id={`${docType}-${fieldKey}`}
                               type={isNumeric ? "number" : "text"}
                               step={fieldKey === "percentage" ? "0.01" : "1"}
+                              inputMode={hint.inputMode}
+                              placeholder={hint.placeholder}
+                              maxLength={hint.maxLength}
                               value={val}
                               onChange={(e) => {
-                                const raw = e.target.value;
+                                const raw =
+                                  fieldKey === "aadhaar_last4"
+                                    ? maskAadhaarInput(e.target.value)
+                                    : e.target.value;
                                 const parsed =
                                   isNumeric && raw !== "" ? Number(raw) : raw;
                                 onFieldChange(docType, fieldKey, parsed);
                               }}
-                              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 focus:outline-none"
+                              onBlur={(e) => {
+                                if (fieldKey === "aadhaar_last4") {
+                                  const masked = maskAadhaarInput(e.target.value);
+                                  if (masked !== e.target.value) {
+                                    onFieldChange(docType, fieldKey, masked);
+                                  }
+                                }
+                              }}
+                              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 focus:outline-none"
                             />
                           </div>
                         );
@@ -167,7 +178,7 @@ export default function StepOcrReview({
                     </div>
                   </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
@@ -176,9 +187,9 @@ export default function StepOcrReview({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             {t("step3.backBtn")}
           </button>
 
@@ -186,16 +197,16 @@ export default function StepOcrReview({
             type="button"
             disabled={verifying}
             onClick={onRunVerify}
-            className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-teal-800 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-teal-800 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none disabled:opacity-60"
           >
             {verifying ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 {t("step3.verifying")}
               </>
             ) : (
               <>
-                <CheckCircle2 className="h-4 w-4" />
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 {t("step3.runCheckBtn")}
               </>
             )}

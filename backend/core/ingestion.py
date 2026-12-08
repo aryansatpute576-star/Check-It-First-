@@ -68,7 +68,6 @@ def _resize_if_large(img: np.ndarray, max_dim: int = 1600) -> np.ndarray:
 def decode_document_pages(
     data: bytes,
     content_type: str | None = None,
-    max_pages: int = 1,
     dpi: int = 180,
 ) -> list[np.ndarray]:
     """Decode PDF or image bytes in RAM into BGR NumPy arrays."""
@@ -96,7 +95,7 @@ def _decode_pdf_bytes(data: bytes, dpi: int = 180) -> list[np.ndarray]:
         if len(doc) == 0:
             raise IngestionError(422, "CORRUPTED_FILE")
 
-        zoom = 180 / 72.0 if dpi == 180 else dpi / 72.0
+        zoom = dpi / 72.0
         matrix = fitz.Matrix(zoom, zoom)
         page = doc[0]
         pix = page.get_pixmap(matrix=matrix, alpha=False)
@@ -109,6 +108,7 @@ def _decode_pdf_bytes(data: bytes, dpi: int = 180) -> list[np.ndarray]:
             bgr = cv2.cvtColor(arr, cv2.COLOR_GRAY2BGR)
         else:
             bgr = cv2.cvtColor(arr[:, :, :3], cv2.COLOR_RGB2BGR)
+        del pix, arr
         return [_resize_if_large(bgr)]
     except IngestionError:
         raise

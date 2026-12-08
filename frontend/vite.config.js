@@ -38,7 +38,22 @@ export default defineConfig({
       }
     })
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "vendor-react": ["react", "react-dom"],
+          "vendor-i18n": ["i18next", "react-i18next"]
+        }
+      }
+    }
+  },
   server: {
     port: 5173
+  },
+  test: {
+    environment: "jsdom",
+    globals: true,
+    setupFiles: "./src/tests/setup.js"
   }
 });

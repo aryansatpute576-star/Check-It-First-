@@ -142,14 +142,17 @@ export default function StepDocUploader({
                 )}
 
                 {errCode && (
-                  <div className="mt-2.5 rounded-lg bg-rose-50 p-2.5 text-xs text-rose-800 ring-1 ring-rose-200">
+                  <div
+                    role="alert"
+                    className="mt-2.5 rounded-lg bg-rose-50 p-2.5 text-xs text-rose-800 ring-1 ring-rose-200"
+                  >
                     {t(`errors.${errCode}`)}
                   </div>
                 )}
               </div>
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-800">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-800 focus-within:ring-2 focus-within:ring-teal-500 focus-within:ring-offset-1">
                   {isBusy ? (
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -165,8 +168,9 @@ export default function StepDocUploader({
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                     disabled={isBusy}
+                    aria-label={`${entry ? t("step2.replaceBtn") : t("step2.uploadBtn")} - ${t(`docs.${docType}`)}`}
                     onChange={(e) => handleFileChange(docType, e)}
-                    className="hidden"
+                    className="sr-only"
                   />
                 </label>
 
@@ -190,7 +194,7 @@ export default function StepDocUploader({
                   <button
                     type="button"
                     onClick={() => onRemoveDoc(docType)}
-                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-rose-700"
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-rose-700"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>{t("step2.removeBtn")}</span>

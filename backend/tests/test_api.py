@@ -12,7 +12,10 @@ from fastapi.testclient import TestClient
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
-from main import app  # noqa: E402
+from core import ocr_engine  # noqa: E402
+from main import app, rate_limit_handler  # noqa: E402
+from parsers import scrub_aadhaar_digits  # noqa: E402
+from slowapi.errors import RateLimitExceeded  # noqa: E402
 
 SYNTHETIC_DIR = Path(__file__).resolve().parent / "synthetic_docs"
 client = TestClient(app)
@@ -198,3 +201,136 @@ def test_invalid_doc_type_unknown_scheme_and_validation_privacy():
     assert bad_verify.status_code == 422
     assert bad_verify.json() == {"code": "VALIDATION_ERROR"}
     assert "SECRET_SYNTHETIC_NAME" not in bad_verify.text
+
+
+def test_security_headers_and_payload_bounds():
+    health = client.get("/health")
+    assert health.headers.get("x-content-type-options") == "nosniff"
+    assert health.headers.get("x-frame-options") == "DENY"
+    assert health.headers.get("referrer-policy") == "no-referrer"
+    assert health.headers.get("cache-control") == "no-store"
+    assert health.headers.get("permissions-policy") == "camera=(), microphone=(), geolocation=()"
+    assert health.headers.get("content-security-policy") == "default-src 'none'; frame-ancestors 'none'"
+
+    too_many_docs = {f"doc_{i}": {"holder_name": "Test"} for i in range(21)}
+    res = client.post(
+        "/api/v1/verify",
+        json={
+            "scheme_id": "mahadbt_ebc_rajarshi_shahu",
+            "applicant_profile": {
+                "category": "OPEN",
+                "course_type": "professional",
+                "current_academic_year": 2026,
+            },
+            "documents": too_many_docs,
+        },
+    )
+    assert res.status_code == 422
+    assert res.json() == {"code": "VALIDATION_ERROR"}
+
+    long_field = client.post(
+        "/api/v1/verify",
+        json={
+            "scheme_id": "mahadbt_ebc_rajarshi_shahu",
+            "applicant_profile": {
+                "category": "OPEN",
+                "course_type": "professional",
+                "current_academic_year": 2026,
+            },
+            "documents": {"aadhaar": {"full_name": "A" * 600}},
+        },
+    )
+    assert long_field.status_code == 422
+    assert long_field.json() == {"code": "VALIDATION_ERROR"}
+
+
+def test_extract_endpoint_with_ocr_parsing_and_rate_limit_handler(monkeypatch):
+    monkeypatch.setattr(ocr_engine, "get_available_ocr_languages", lambda: (True, ["eng"]))
+    monkeypatch.setattr(
+        ocr_engine.pytesseract,
+        "image_to_data",
+        lambda *_args, **_kwargs: {
+            "block_num": [1, 1, 1, 1, 1, 1, 1, 1, 1],
+            "par_num": [1, 1, 1, 1, 1, 1, 1, 1, 1],
+            "line_num": [1, 1, 1, 2, 2, 2, 3, 3, 3],
+            "text": [
+                "Account",
+                "Holder:",
+                "Rahul Suresh Patil",
+                "IFSC",
+                "Code:",
+                "SBINO001234",
+                "Account",
+                "Number:",
+                "102030405060",
+            ],
+            "conf": [91, 93, 95, 92, 94, 88, 90, 92, 91],
+        },
+    )
+
+    passbook_path = SYNTHETIC_DIR / "parent_bank_passbook.png"
+    with passbook_path.open("rb") as fh:
+        res = client.post(
+            "/api/v1/extract",
+            data={"doc_type": "bank_passbook"},
+            files={"file": ("passbook.png", fh, "image/png")},
+        )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["fields"]["ifsc_code"] == "SBIN0001234"
+    assert body["fields"]["account_last4"] == "5060"
+    assert "10203040" not in str(body)
+    assert body["needs_manual_review"] is False
+
+
+def test_rate_limit_handler_aadhaar_scrubber_and_scheme_id_regex(monkeypatch):
+    # Rate limit handler returns consistent 429 RATE_LIMITED JSON
+    import asyncio
+    from starlette.requests import Request
+
+    scope = {"type": "http", "method": "GET", "path": "/health", "headers": []}
+    dummy_req = Request(scope)
+    resp = asyncio.run(rate_limit_handler(dummy_req, RateLimitExceeded.__new__(RateLimitExceeded)))
+    assert resp.status_code == 429
+    assert resp.body == b'{"code":"RATE_LIMITED"}'
+
+    # Invalid scheme_id regex rejected cleanly
+    bad_scheme = client.post(
+        "/api/v1/verify",
+        json={
+            "scheme_id": "../bad-scheme!",
+            "applicant_profile": {
+                "category": "OBC",
+                "course_type": "professional",
+                "current_academic_year": 2026,
+            },
+            "documents": {},
+        },
+    )
+    assert bad_scheme.status_code == 422
+    assert bad_scheme.json() == {"code": "VALIDATION_ERROR"}
+
+    # Defense-in-depth Aadhaar scrubber masks spaced Aadhaar in text while preserving certificate_number
+    scrubbed = scrub_aadhaar_digits(
+        {
+            "holder_name": "Rahul 9999 8888 1234",
+            "certificate_number": "123456789012",
+        },
+        doc_type="domicile",
+    )
+    assert scrubbed["holder_name"] == "Rahul XXXX-XXXX-1234"
+    assert scrubbed["certificate_number"] == "123456789012"
+
+    # Cached OCR language discovery calls pytesseract.get_languages only once
+    ocr_engine.get_available_ocr_languages.cache_clear()
+    calls = {"count": 0}
+
+    def fake_langs(config=""):
+        calls["count"] += 1
+        return ["eng", "mar"]
+
+    monkeypatch.setattr(ocr_engine.pytesseract, "get_languages", fake_langs)
+    assert ocr_engine.get_available_ocr_languages() == (True, ["eng", "mar"])
+    assert ocr_engine.get_available_ocr_languages() == (True, ["eng", "mar"])
+    assert calls["count"] == 1
+    ocr_engine.get_available_ocr_languages.cache_clear()

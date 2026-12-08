@@ -45,7 +45,11 @@ export default function StepRiskDashboard({ report, onBackToReview, onWipeStartO
 
   return (
     <div className="space-y-6">
-      <section className={`rounded-2xl border p-5 shadow-xs sm:p-6 ${style.box}`}>
+      <section
+        role="status"
+        aria-live="polite"
+        className={`rounded-2xl border p-5 shadow-xs sm:p-6 ${style.box}`}
+      >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <VerdictIcon className="mt-0.5 h-7 w-7 shrink-0" />
@@ -162,9 +166,14 @@ export default function StepRiskDashboard({ report, onBackToReview, onWipeStartO
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-        <div className="flex items-center gap-2">
-          <ClipboardCheck className="h-5 w-5 text-teal-700" />
-          <h3 className="text-base font-bold text-slate-900">{t("step4.checklistTitle")}</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ClipboardCheck className="h-5 w-5 text-teal-700" aria-hidden="true" />
+            <h3 className="text-base font-bold text-slate-900">{t("step4.checklistTitle")}</h3>
+          </div>
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+            {Object.values(checklist).filter(Boolean).length} / 3
+          </span>
         </div>
         <p className="mt-1 text-xs text-slate-600">{t("step4.checklistSubtitle")}</p>
 
@@ -184,7 +193,7 @@ export default function StepRiskDashboard({ report, onBackToReview, onWipeStartO
                 onChange={(e) =>
                   setChecklist((prev) => ({ ...prev, [item.key]: e.target.checked }))
                 }
-                className="mt-1 h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+                className="mt-1 h-4 w-4 rounded border-slate-300 text-teal-700 focus-visible:ring-2 focus-visible:ring-teal-600"
               />
               <div>
                 <p className="text-sm font-semibold text-slate-900">{t(item.titleKey)}</p>
@@ -218,18 +227,18 @@ export default function StepRiskDashboard({ report, onBackToReview, onWipeStartO
         <button
           type="button"
           onClick={onBackToReview}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           {t("step4.backToReviewBtn")}
         </button>
 
         <button
           type="button"
           onClick={onWipeStartOver}
-          className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700"
+          className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none"
         >
-          <Trash2 className="h-4 w-4" />
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
           {t("step4.wipeStartOverBtn")}
         </button>
       </div>

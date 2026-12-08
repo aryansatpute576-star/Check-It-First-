@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class HealthResponse(BaseModel):
@@ -23,15 +23,32 @@ class ExtractResponse(BaseModel):
 
 
 class ApplicantProfile(BaseModel):
-    category: str
+    category: str = Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9_ -]+$")
     course_type: Literal["professional", "non_professional"]
     current_academic_year: int = Field(ge=2000, le=2100)
 
 
 class VerifyRequest(BaseModel):
-    scheme_id: str
+    scheme_id: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9_]+$")
     applicant_profile: ApplicantProfile
     documents: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+    @field_validator("documents")
+    @classmethod
+    def validate_documents_bounds(
+        cls, value: dict[str, dict[str, Any]]
+    ) -> dict[str, dict[str, Any]]:
+        if len(value) > 20:
+            raise ValueError("Too many document entries")
+        for doc_key, fields in value.items():
+            if len(doc_key) > 64 or len(fields) > 30:
+                raise ValueError("Document payload exceeds field limits")
+            for field_key, field_val in fields.items():
+                if len(str(field_key)) > 64:
+                    raise ValueError("Document field key too long")
+                if isinstance(field_val, str) and len(field_val) > 512:
+                    raise ValueError("Document field value too long")
+        return value
 
 
 class FindingItem(BaseModel):

@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import shutil
 from dataclasses import dataclass
+from functools import lru_cache
 
 import numpy as np
 import pytesseract
@@ -37,8 +38,9 @@ class OcrResult:
     ocr_available: bool
 
 
+@lru_cache(maxsize=1)
 def get_available_ocr_languages() -> tuple[bool, list[str]]:
-    """Return (ocr_available, intersected_languages) safely without raising."""
+    """Return (ocr_available, intersected_languages) cached per container process."""
     _configure_tesseract_cmd()
     try:
         installed = set(pytesseract.get_languages(config=""))

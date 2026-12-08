@@ -15,9 +15,13 @@ sys.path.insert(0, str(BACKEND_DIR))
 from core import ocr_engine  # noqa: E402
 from core.ingestion import _resize_if_large, decode_document_pages  # noqa: E402
 from core.preprocess import preprocess_page  # noqa: E402
-from engine.evaluator import evaluate_application  # noqa: E402
-from engine.matcher import compare_names  # noqa: E402
-from engine.temporal import calculate_education_gap, check_document_validity  # noqa: E402
+from engine.evaluator import evaluate_application, load_all_schemes  # noqa: E402
+from engine.matcher import compare_names, normalize_name  # noqa: E402
+from engine.temporal import (  # noqa: E402
+    calculate_education_gap,
+    check_document_validity,
+    get_indian_fy_end,
+)
 from parsers import parse_document  # noqa: E402
 from parsers.aadhaar import parse_aadhaar  # noqa: E402
 from parsers.bank_passbook import parse_bank_passbook  # noqa: E402
@@ -332,3 +336,21 @@ def test_single_pass_image_to_data_line_reconstruction(monkeypatch):
     assert parsed["student_name"] == "PATIL RAHUL SURESH"
     assert parsed["exam_year"] == 2025
     assert parsed["result_status"] == "PASS"
+
+
+def test_honorifics_date_unreadable_fy_end_and_cache_isolation():
+    assert normalize_name("Shri. Rahul S. Patil") == "rahul s patil"
+    assert compare_names("Kum. Ananya Pradeep Deshmukh", "DESHMUKH ANANYA PRADEEP").status == "PASSED"
+
+    assert get_indian_fy_end(date(2026, 5, 1)) == date(2027, 3, 31)
+    assert get_indian_fy_end(date(2026, 2, 15)) == date(2026, 3, 31)
+
+    unreadable = check_document_validity("income_certificate", "invalid-date", "", check_expiry=True)
+    assert unreadable.status == "WARNING"
+    assert unreadable.code == "DATE_UNREADABLE"
+
+    # Mutating returned scheme dict must not poison cached scheme definitions
+    first = load_all_schemes()
+    first[0]["eligibility"]["max_annual_income_inr"] = 1
+    second = load_all_schemes()
+    assert second[0]["eligibility"]["max_annual_income_inr"] != 1

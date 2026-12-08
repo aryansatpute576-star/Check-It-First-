@@ -22,5 +22,5 @@ _default_schemes_dir = str(REPO_ROOT / "schemes" / "mahadbt")
 SCHEMES_DIR: Path = Path(os.getenv("SCHEMES_DIR", _default_schemes_dir)).resolve()
 
 MAX_UPLOAD_BYTES: int = int(os.getenv("MAX_UPLOAD_BYTES", str(6 * 1024 * 1024)))
-MAX_PDF_PAGES: int = int(os.getenv("MAX_PDF_PAGES", "3"))
-PDF_RENDER_DPI: int = int(os.getenv("PDF_RENDER_DPI", "300"))
+MAX_PDF_PAGES: int = int(os.getenv("MAX_PDF_PAGES", "1"))
+PDF_RENDER_DPI: int = int(os.getenv("PDF_RENDER_DPI", "180"))

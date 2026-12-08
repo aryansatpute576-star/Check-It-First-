@@ -32,7 +32,7 @@ export default function StepSchemeSelect({
               <button
                 type="button"
                 onClick={() => onLaunchDemo("highRiskObc")}
-                className="flex items-center justify-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-left text-sm font-semibold text-rose-900 transition hover:bg-rose-100"
+                className="flex items-center justify-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-left text-sm font-semibold text-rose-900 transition hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none"
               >
                 <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
                 <span>{t("step1.demo1Btn")}</span>
@@ -40,7 +40,7 @@ export default function StepSchemeSelect({
               <button
                 type="button"
                 onClick={() => onLaunchDemo("cleanEbc")}
-                className="flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-left text-sm font-semibold text-emerald-900 transition hover:bg-emerald-100"
+                className="flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-left text-sm font-semibold text-emerald-900 transition hover:bg-emerald-100 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none"
               >
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
                 <span>{t("step1.demo2Btn")}</span>
@@ -142,25 +142,25 @@ export default function StepSchemeSelect({
           <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-slate-900">{t("step1.eligibilitySummary")}</span>
-              <span className="text-slate-500">
+              <span className="text-slate-600">
                 {t("step1.lastVerified")}: {activeScheme.last_verified}
               </span>
             </div>
             <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
               <div>
-                <span className="text-slate-500">{t("step1.incomeCap")}: </span>
+                <span className="text-slate-600">{t("step1.incomeCap")}: </span>
                 <span className="font-semibold text-slate-900">
                   ₹{Number(activeScheme.eligibility?.max_annual_income_inr || 0).toLocaleString("en-IN")}
                 </span>
               </div>
               <div>
-                <span className="text-slate-500">{t("step1.allowedCategories")}: </span>
+                <span className="text-slate-600">{t("step1.allowedCategories")}: </span>
                 <span className="font-semibold text-slate-900">
                   {(activeScheme.eligibility?.allowed_categories || []).join(", ")}
                 </span>
               </div>
               <div>
-                <span className="text-slate-500">{t("step1.domicileReq")}: </span>
+                <span className="text-slate-600">{t("step1.domicileReq")}: </span>
                 <span className="font-semibold text-slate-900">
                   {activeScheme.eligibility?.domicile_state}
                 </span>

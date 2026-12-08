@@ -4,6 +4,9 @@
     "subtitle": "MahaDBT Document Pre-Check Assistant",
     "campusTag": "Campus Edition — NMIET Pune & Maharashtra"
   },
+  "nav": {
+    "skipToContent": "Skip to main content"
+  },
   "status": {
     "checkingServer": "Checking OCR engine...",
     "ocrReady": "OCR Engine Ready",
