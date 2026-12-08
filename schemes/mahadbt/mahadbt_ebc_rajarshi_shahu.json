@@ -1,0 +1,63 @@
+{
+  "scheme_id": "mahadbt_ebc_rajarshi_shahu",
+  "scheme_name": "Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulkh Shishyavritti (EBC)",
+  "department": "Directorate of Higher Education / Technical Education, Government of Maharashtra",
+  "source_url": "https://mahadbt.maharashtra.gov.in/",
+  "last_verified": "2026-12-01",
+  "eligibility": {
+    "domicile_state": "Maharashtra",
+    "allowed_categories": ["OPEN", "EWS", "SEBC"],
+    "max_annual_income_inr": 800000
+  },
+  "required_documents": [
+    {
+      "doc_type": "aadhaar",
+      "required": true,
+      "label_key": "docs.aadhaar"
+    },
+    {
+      "doc_type": "income_certificate",
+      "required": true,
+      "max_age_days": 365,
+      "check_expiry": true,
+      "label_key": "docs.income_certificate"
+    },
+    {
+      "doc_type": "domicile",
+      "required": true,
+      "label_key": "docs.domicile"
+    },
+    {
+      "doc_type": "marksheet_previous",
+      "required": true,
+      "label_key": "docs.marksheet_previous"
+    },
+    {
+      "doc_type": "bank_passbook",
+      "required": true,
+      "label_key": "docs.bank_passbook"
+    },
+    {
+      "doc_type": "gap_certificate",
+      "required": false,
+      "required_if": {
+        "education_gap_years_gt": 0
+      },
+      "label_key": "docs.gap_certificate"
+    }
+  ],
+  "cross_checks": {
+    "name_match_anchor": "aadhaar",
+    "name_match_targets": [
+      "marksheet_previous",
+      "bank_passbook",
+      "domicile",
+      "income_certificate"
+    ],
+    "validate_ifsc": true,
+    "check_income_cap": true,
+    "check_domicile_state": true,
+    "check_category": true,
+    "detect_education_gap": true
+  }
+}

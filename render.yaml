@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: evidence-mahadbt-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ENV
+        value: production
+      - key: ALLOWED_ORIGINS
+        value: https://your-frontend.vercel.app
+      - key: SCHEMES_DIR
+        value: /app/schemes/mahadbt
+      - key: MAX_UPLOAD_BYTES
+        value: "6291456"
